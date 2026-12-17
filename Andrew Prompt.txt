@@ -1,0 +1,169 @@
+# MASTER PROJECT BRIEF & HANDOFF PROMPT
+## Project: Multi-Carrier Parcel Shipping & Returns Platform (Design Patterns Projects 2026 — Project #2)
+
+### 1. Project Overview & Course Requirements
+We are building a **Java Swing Desktop Application** in **IntelliJ IDEA** (using in-memory simulated data, no external database or backend server required) for **Project #2: Multi-Carrier Parcel Shipping & Returns Platform**.
+
+#### Core Functional Modules (from Project Brief):
+1. **User Accounts & Address Book:** Support 4 roles (`MERCHANT`, `DISPATCH_STAFF`, `CUSTOMER`, `ADMIN`), account creation/switching, sender/recipient address management, and role-specific permissions.
+2. **Courier Services & Rate Comparison:** Simulate 3 distinct couriers (*SwiftPost*, *AeroFreight*, *EcoCourier*) with different pricing models, speed tiers, label formats, tracking event formats, and service rules—without hard-coding carrier logic into UI screens.
+3. **Shipment Creation & Consolidation:** Create parcels with contents/dimensions, group parcels into consolidated bundles, generate carrier-specific labels, and reserve a carrier service.
+4. **Pickup & Dispatch Operations:** Schedule, confirm, reschedule, and cancel pickups; validate address/capacity constraints; maintain a reversible command & audit history.
+5. **Tracking & Customer Notifications:** Import simulated carrier tracking feeds in different formats, display a status timeline, notify customers/operations on updates, and flag delivery exceptions.
+6. **Returns, Claims & Reports:** Start returns, verify eligibility, process `DAMAGED`/`LOST`/`LATE` claims, and summarize shipping costs and delivery performance.
+
+#### Grading Rubric (100 Marks):
+- **50 Marks:** 5 Functional Feature Categories (10 marks each)
+- **35 Marks:** At least **7 distinct, genuinely integrated GoF patterns** spanning Creational, Structural, and Behavioral (chosen strictly from the 18 patterns studied in class)
+- **5 Marks:** Pattern Documentation (Matrix + Runnable Scenarios) & UML Class Diagram
+- **10 Marks:** GUI Design and Usability
+- **Bonus:** Additional distinct GoF patterns beyond the 7 required, solving real problems and documented in UML/scenarios (we implemented **11 total**: 7 core + 4 bonus).
+
+---
+
+### 2. Team Architecture & Low-Dependency Split (2 Members)
+To allow **Member 1** and **Member 2** to work independently with minimal blocking and zero Git merge conflicts:
+- **`src/shared/`** is a frozen contract layer containing only core data models (`User`, `Address`, `Shipment`, `TrackingEvent`, enums) and tiny interfaces (`IShipmentRepository`, `IPermissionChecker`).
+- **`src/member1/`** owns **Upstream workflows** (Modules 1, 2, 3) and can run standalone via `Member1TestMain.java`.
+- **`src/member2/`** owns **Downstream workflows** (Modules 4, 5, 6) and can run standalone via `Member2TestMain.java` using seeded shipments and a permission stub.
+- **`src/app/MainApp.java`** connects both halves together through one shared `InMemoryShipmentRepository`, Member 1's `PermissionCheckingProxy`, and all 6 GUI tabs.
+
+---
+
+### 3. GoF Design Patterns Implemented (Why, How, Related Module & Classes)
+
+#### MEMBER 1 PATTERNS (6 Patterns)
+1. **Proxy** *(Structural — Bonus / Core Security)*
+   - **Related Module:** Module 1 — *User Accounts & Address Book* (Role-specific shipment permissions).
+   - **Why & How:** Prevents scattering `if (role == ...)` checks across UI and business logic. `PermissionCheckingProxy` wraps `RealShipmentBookingService` (both implementing `IShipmentBookingService`) and also implements `shared.IPermissionChecker`. It intercepts calls like `bookShipment(...)` and checks `canPerform(user, action)` before delegating.
+   - **Classes:** `IShipmentBookingService`, `RealShipmentBookingService`, `PermissionCheckingProxy` (`src/member1/accounts/`).
+
+2. **Composite** *(Structural — Core)*
+   - **Related Module:** Module 3 — *Shipment Creation & Consolidation* (Bundling related parcels).
+   - **Why & How:** Merchants ship either a single parcel or a consolidated bundle of multiple parcels (including nested bundles). `ShippableItem` provides a uniform interface (`getTotalWeightKg()`, `getTotalVolumeCm3()`, `getContentsSummary()`) implemented by both `Parcel` (Leaf) and `ParcelBundle` (Composite).
+   - **Classes:** `ShippableItem`, `Parcel`, `ParcelBundle` (`src/member1/packing/`).
+
+3. **Abstract Factory** *(Creational — Core)*
+   - **Related Modules:** Module 2 & 3 — *Courier Services & Label Generation* (Modeling carrier differences without hard-coding them into screens).
+   - **Why & How:** Each courier has a cohesive family of rules, pricing logic, and label formatting. `CarrierFactory` defines factory methods (`createPricingStrategy()`, `createLabelFormatter()`, `createServiceRules()`), implemented by `SwiftPostFactory`, `AeroFreightFactory`, and `EcoCourierFactory`. The UI loops over `List<CarrierFactory>` generically.
+   - **Classes:** `CarrierFactory`, `SwiftPostFactory`, `AeroFreightFactory`, `EcoCourierFactory`, `LabelFormatter`, `ServiceRules` (`src/member1/quoting/`).
+
+4. **Strategy** *(Behavioral — Core)*
+   - **Related Module:** Module 2 — *Courier Services & Rate Comparison* (Quote calculation).
+   - **Why & How:** Each carrier calculates shipping costs differently using weight, volume, distance, and speed tier. `PricingStrategy` encapsulates the algorithm so carriers can swap formulas independently.
+   - **Classes:** `PricingStrategy`, `WeightDistanceStrategy`, `VolumetricTierStrategy`, `EcoFlatZoneStrategy` (`src/member1/quoting/`).
+
+5. **Decorator** *(Structural — Core)*
+   - **Related Module:** Module 2 — *Courier Services & Rate Comparison* (Optional add-on services).
+   - **Why & How:** Customers/merchants can toggle optional services (*Insurance*, *Signature Required*, *Fragile Handling*) in any combination. Instead of creating subclasses for every combination, `QuoteDecorator` wraps a `BaseQuote` dynamically and adds cost + description text.
+   - **Classes:** `Quote`, `BaseQuote`, `QuoteDecorator`, `InsuranceDecorator`, `SignatureDecorator`, `FragileHandlingDecorator` (`src/member1/quoting/`).
+
+6. **Builder** *(Creational — Bonus)*
+   - **Related Module:** Module 3 — *Shipment Creation & Consolidation* (Assembling & reserving a valid shipment).
+   - **Why & How:** A `Shipment` requires many validated parts (merchant, sender, recipient, `ShippableItem`, `CarrierFactory`, decorated `Quote`, formatted label, initial `RESERVED` tracking event). `ShipmentBuilder` provides a fluent step-by-step API (`withMerchant`, `fromSender`, `toRecipient`, `withItems`, `usingCarrier`, `buildAndReserve()`) that validates carrier rules before constructing and reserving the shipment.
+   - **Classes:** `ShipmentBuilder` (`src/member1/booking/`).
+
+#### MEMBER 2 PATTERNS (5 Patterns)
+7. **State** *(Behavioral — Core)*
+   - **Related Module:** Module 5 & 6 — *Tracking & Returns* (Delivery stage progression).
+   - **Why & How:** A shipment progresses through strict stages (`CREATED` → `RESERVED` → `PICKED_UP` → `IN_TRANSIT` → `OUT_FOR_DELIVERY` → `DELIVERED` / `EXCEPTION` → `RETURNED`). Each `ShipmentState` class enforces which transitions are legal (e.g., cannot pick up before reserving; cannot cancel pickup after pickup; can only file returns after `DELIVERED` or `EXCEPTION`).
+   - **Classes:** `ShipmentState`, `ShipmentContext`, `StateMapper`, `CreatedState`, `ReservedState`, `PickedUpState`, `InTransitState`, `OutForDeliveryState`, `DeliveredState`, `ExceptionState`, `ReturnedState` (`src/member2/lifecycle/`).
+
+8. **Command** *(Behavioral — Core)*
+   - **Related Module:** Module 4 — *Pickup & Dispatch Operations* (Operational actions, undo, and audit history).
+   - **Why & How:** Dispatchers schedule, confirm, reschedule, and cancel pickups and need a reversible audit trail. Each action is a `DispatchCommand` with `execute()` and `undo()`, executed through `DispatchInvoker`, which maintains an undo stack and timestamped `auditLog`.
+   - **Classes:** `DispatchCommand`, `SchedulePickupCmd`, `ConfirmPickupCmd`, `ReschedulePickupCmd`, `CancelPickupCmd`, `DispatchInvoker`, `PickupRecord` (`src/member2/dispatch/`).
+
+9. **Adapter** *(Structural — Core)*
+   - **Related Module:** Module 5 — *Tracking & Customer Notifications* (Importing heterogeneous carrier tracking events).
+   - **Why & How:** Each simulated courier outputs tracking feeds in a different raw format (SwiftPost CSV, AeroFreight key-value strings, EcoCourier `::` pipe format). `TrackingSource` adapters convert each raw format into unified `shared.TrackingEvent` objects.
+   - **Classes:** `TrackingSource`, `SwiftPostTrackingAdapter`, `AeroFreightTrackingAdapter`, `EcoCourierTrackingAdapter` (`src/member2/tracking/`).
+
+10. **Observer** *(Behavioral — Bonus / Core Notifications)*
+    - **Related Module:** Module 5 — *Tracking & Customer Notifications* (Publishing updates & exception alerts).
+    - **Why & How:** When tracking events arrive, multiple listeners need updates without coupling the tracking importer to UI/alert logic. `ShipmentTracker` acts as Subject and notifies subscribed `TrackingObserver` instances (`customerNotifier`, `exceptionNotifier`).
+    - **Classes:** `TrackingObserver`, `ShipmentTracker`, `NotificationLogObserver` (`src/member2/tracking/`).
+
+11. **Chain of Responsibility** *(Behavioral — Bonus)*
+    - **Related Modules:** Module 4 (*Dispatch Validation*) & Module 6 (*Returns & Claims Verification*).
+    - **Why & How:** Avoids giant nested `if/else` blocks when validating rules sequentially:
+      - *Dispatch Validation Chain:* `AddressValidationHandler` → `CapacityValidationHandler` (validates addresses and van weight capacity before scheduling).
+      - *Returns & Claims Chain:* `ReturnWindowHandler` (30-day check) → `EligibilityStateHandler` (shipment status check) → `EvidenceCheckHandler` (evidence required >$25) → `ClaimSettlementHandler` (approves & marks `RETURNED` if return).
+    - **Classes:** `DispatchValidationHandler`, `AddressValidationHandler`, `CapacityValidationHandler` (`src/member2/dispatch/`); `ClaimHandler`, `ReturnWindowHandler`, `EligibilityStateHandler`, `EvidenceCheckHandler`, `ClaimSettlementHandler` (`src/member2/claims/`).
+
+---
+
+### 4. Complete File Inventory (Already Created)
+
+#### Shared Contract (`src/shared/` — 10 files)
+- `Role.java`, `CarrierId.java`, `ShipmentStatus.java`
+- `User.java`, `Address.java`, `TrackingEvent.java`, `Shipment.java`
+- `IShipmentRepository.java`, `InMemoryShipmentRepository.java`, `IPermissionChecker.java`
+
+#### Member 1 Files (`src/member1/` — 28 files)
+- `accounts/`: `AccountContext.java`, `IShipmentBookingService.java`, `RealShipmentBookingService.java`, `PermissionCheckingProxy.java`
+- `packing/`: `ShippableItem.java`, `Parcel.java`, `ParcelBundle.java`
+- `quoting/`: `PricingStrategy.java`, `WeightDistanceStrategy.java`, `VolumetricTierStrategy.java`, `EcoFlatZoneStrategy.java`, `LabelFormatter.java`, `ServiceRules.java`, `Quote.java`, `BaseQuote.java`, `QuoteDecorator.java`, `InsuranceDecorator.java`, `SignatureDecorator.java`, `FragileHandlingDecorator.java`, `CarrierFactory.java`, `SwiftPostFactory.java`, `AeroFreightFactory.java`, `EcoCourierFactory.java`
+- `booking/`: `ShipmentBuilder.java`
+- `ui/`: `AccountAndAddressPanel.java`, `ParcelBuilderPanel.java`, `QuoteAndBookingPanel.java`
+- `Member1TestMain.java`
+
+#### Member 2 Files (`src/member2/` — 41 files)
+- `lifecycle/`: `ShipmentState.java`, `ShipmentContext.java`, `StateMapper.java`, `CreatedState.java`, `ReservedState.java`, `PickedUpState.java`, `InTransitState.java`, `OutForDeliveryState.java`, `DeliveredState.java`, `ExceptionState.java`, `ReturnedState.java`
+- `dispatch/`: `PickupRecord.java`, `DispatchValidationHandler.java`, `AddressValidationHandler.java`, `CapacityValidationHandler.java`, `DispatchCommand.java`, `SchedulePickupCmd.java`, `ConfirmPickupCmd.java`, `ReschedulePickupCmd.java`, `CancelPickupCmd.java`, `DispatchInvoker.java`
+- `tracking/`: `TrackingSource.java`, `SwiftPostTrackingAdapter.java`, `AeroFreightTrackingAdapter.java`, `EcoCourierTrackingAdapter.java`, `TrackingObserver.java`, `ShipmentTracker.java`, `NotificationLogObserver.java`
+- `claims/`: `ClaimType.java`, `ClaimRequest.java`, `ClaimHandler.java`, `ReturnWindowHandler.java`, `EligibilityStateHandler.java`, `EvidenceCheckHandler.java`, `ClaimSettlementHandler.java`, `ReportService.java`
+- `ui/`: `DispatchConsolePanel.java`, `TrackingAndAlertsPanel.java`, `ReturnsClaimsAndReportsPanel.java`
+- `Member2Context.java`, `Member2TestMain.java`
+
+#### Integrated App (`src/app/` — 1 file)
+- `MainApp.java`
+
+---
+
+### 5. What Was Done vs. What Is Still Missing (Classified by Person)
+
+#### MEMBER 1 — Done vs. Remaining
+- **Already Done:**
+  - All 6 patterns (`Proxy`, `Composite`, `Abstract Factory`, `Strategy`, `Decorator`, `Builder`) implemented and wired.
+  - Seed data for 4 roles, 3 addresses, 2 sample parcels.
+  - All 3 GUI panels (`AccountAndAddressPanel`, `ParcelBuilderPanel`, `QuoteAndBookingPanel`) + standalone runner (`Member1TestMain`).
+- **Still Missing / To Do (Member 1):**
+  1. **Address Edit functionality:** Currently Address Book supports Add & Delete; add an **Edit Selected Address** button/dialog to fully satisfy "manage sender/recipient addresses".
+  2. **Role-based Account Polish:** Optional simple login/password field or visual indicator showing which tabs/actions the current `Role` can access; ensure `ParcelBundle` cannot bundle an item with itself or duplicate selection issues.
+  3. **Label Export / Print Preview:** Add an "Export Label (.txt)" button or popup dialog on `QuoteAndBookingPanel` so labels feel like a real downloadable artifact.
+  4. **Carrier Catalog Admin View (Optional Polish):** Allow `ADMIN` role to inspect carrier rules (max weight, supported tiers, rates) on a summary panel/dialog.
+  5. **Member 1 Unit/Scenario Tests:** Write JUnit (or console assertion) tests proving `Proxy` denial, `Composite` weight/volume math, `Strategy`/`Decorator` quote math, and `Builder` validation errors.
+  6. **Member 1 UML & Pattern Matrix:** Draw UML class diagram for Member 1's 6 patterns and write the Pattern Matrix rows (Problem, Participating Classes, Usage Scenario, Benefit/Trade-off).
+
+#### MEMBER 2 — Done vs. Remaining
+- **Already Done:**
+  - All 5 patterns (`State`, `Command`, `Adapter`, `Observer`, `Chain of Responsibility`) implemented and wired.
+  - Pickup scheduling/confirming/rescheduling/canceling with Undo & Audit Log, tracking feed importer for 3 formats, notification/exception feed, returns/claims chain, and basic cost/delivery report.
+  - All 3 GUI panels (`DispatchConsolePanel`, `TrackingAndAlertsPanel`, `ReturnsClaimsAndReportsPanel`) + standalone runner (`Member2TestMain`).
+- **Still Missing / To Do (Member 2):**
+  1. **Tighten Integration Between `ConfirmPickupCmd` & `Observer`:** Currently `ConfirmPickupCmd` transitions `ShipmentContext.pickUp()` directly without publishing through `ShipmentTracker`, so `CustomerNotificationObserver` doesn't receive a notification on pickup confirmation. Wire `ConfirmPickupCmd` (or `DispatchConsolePanel`) to `ShipmentTracker` so dispatch updates also fire notifications!
+  2. **Enforce `State` Transitions When Importing Tracking Events:** In `TrackingAndAlertsPanel.importEvents()`, validate/transition imported events through `ShipmentContext` (`State` pattern) instead of bypassing directly to `shipment.addTrackingEvent()`, so illegal jumps (e.g., jumping from `CREATED` straight to `DELIVERED`) are properly caught or handled by `State`.
+  3. **Expand Dispatch Validation Chain:** Add a 3rd handler (`ShipmentStatusValidationHandler`) to `SchedulePickupCmd` so scheduling pickup on an already `DELIVERED` or `RETURNED` shipment is rejected cleanly by the chain.
+  4. **File Import for Tracking Feeds:** Add a **"Browse File (.txt/.csv)"** (`JFileChooser`) button alongside the sample text area in `TrackingAndAlertsPanel`, and include 3 sample tracking files in a `data/` folder.
+  5. **Return Label & Enhanced Reports:** When `ClaimSettlementHandler` approves a `RETURN`, generate a formatted **Return Shipping Label** preview; upgrade `ReportService` to also compute **On-Time Delivery %** and show a clean carrier comparison table.
+  6. **Member 2 Unit/Scenario Tests:** Write JUnit (or console assertion) tests proving `State` illegal transition guards, `Command` undo/audit log, `Adapter` parsing for all 3 formats, `Observer` alerts, and `ClaimHandler` rejection/approval branches.
+  7. **Member 2 UML & Pattern Matrix:** Draw UML class diagram for Member 2's 5 patterns and write the Pattern Matrix rows.
+
+#### JOINT TASKS — Still Missing / To Do (Both Members Together)
+1. **GUI Usability & Visual Polish (10-mark Rubric):**
+   - Apply System Look-and-Feel (`UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName())` or **FlatLaf**) in `MainApp.java`.
+   - Visually disable or badge tabs/buttons based on active user role (e.g., showing a clean role permissions banner in the header) and improve table column widths, tooltips, and validation feedback.
+   - *(Optional)* Add a `ShippingPlatformFacade` (`Façade` pattern) if desired as an extra clean layer between `MainApp` and the two contexts.
+2. **Master UML Class Diagram (5-mark Rubric):**
+   - Merge Member 1's and Member 2's UML diagrams into one readable, high-resolution diagram showing `shared/`, `member1/`, `member2/`, and `app/`, with **color-coded/labeled boxes** identifying the concrete participating classes of every GoF pattern.
+3. **Final Documentation Deliverable (5-mark Rubric):**
+   - Combine the **11-row Pattern Matrix** (Pattern, Category, Design Problem, Participating Classes, Usage Scenario, Benefit/Trade-off).
+   - Write a **Step-by-Step Runnable Demo Script** covering every module and every pattern from start to finish (Login as Merchant → Bundle Parcels → Compare & Decorate Quotes → Reserve & Print Label → Switch to Dispatch → Schedule/Confirm/Reschedule/Undo Pickup → Import Carrier Tracking Feeds & Trigger Exception Notification → Switch to Customer → File Return/Claim → View Admin Performance Report).
+4. **Final End-to-End QA:**
+   - Test every workflow across all 4 roles (`MERCHANT`, `DISPATCH_STAFF`, `CUSTOMER`, `ADMIN`) in `MainApp.java` to confirm zero crashes and smooth demo flow.
+
+---
+
+### How to Use This Prompt
+- If pasting into an AI assistant to continue working: specify **"Act as Member 1"** or **"Act as Member 2"** (or **"Help us complete the Joint Tasks / UML / Missing Polish"**) and ask for the specific missing item you want to build next!

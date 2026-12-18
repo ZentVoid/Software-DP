@@ -1,0 +1,1 @@
+tracking_code:TRK102|shipment_state:OUT_FOR_DELIVERY|location:Local Depot|description:Loaded onto delivery van|exception:false

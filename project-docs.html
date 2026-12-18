@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi-Carrier Parcel Shipping &amp; Returns Platform — Design Patterns Documentation</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --ink: #1e293b;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --creational: #7c3aed;
+      --creational-bg: #f3e8ff;
+      --structural: #0284c7;
+      --structural-bg: #e0f2fe;
+      --behavioral: #059669;
+      --behavioral-bg: #d1fae5;
+      --bonus: #d97706;
+      --bonus-bg: #fef3c7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      color: #fff;
+      padding: 28px 24px;
+      border-bottom: 4px solid var(--accent);
+    }
+    .container { max-width: 1240px; margin: 0 auto; padding: 24px; }
+    .header-inner { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
+    h1 { margin: 0 0 6px; font-size: 1.75rem; }
+    .subtitle { margin: 0; color: #cbd5e1; font-size: 0.98rem; }
+    .btn-print {
+      background: #fff;
+      color: #0f172a;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+    .btn-print:hover { background: #e2e8f0; }
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      justify-content: center;
+    }
+    nav a {
+      text-decoration: none;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.9rem;
+      padding: 6px 12px;
+      border-radius: 6px;
+    }
+    nav a:hover { background: var(--accent-soft); color: var(--accent); }
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+    }
+    h2 {
+      margin-top: 0;
+      font-size: 1.35rem;
+      border-bottom: 2px solid var(--accent-soft);
+      padding-bottom: 8px;
+      color: #0f172a;
+    }
+    h3 { margin-top: 20px; font-size: 1.08rem; color: #1e3a8a; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .stat-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .stat-box strong { display: block; font-size: 1.45rem; color: var(--accent); }
+    .stat-box span { font-size: 0.88rem; color: var(--muted); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 14px;
+      font-size: 0.9rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    tr:nth-child(even) td { background: #fafcff; }
+    code {
+      background: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.84rem;
+      color: #0f172a;
+    }
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 14px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.86rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      margin-top: 4px;
+      margin-right: 4px;
+    }
+    .b-creational { background: var(--creational-bg); color: var(--creational); }
+    .b-structural { background: var(--structural-bg); color: var(--structural); }
+    .b-behavioral { background: var(--behavioral-bg); color: var(--behavioral); }
+    .b-bonus { background: var(--bonus-bg); color: var(--bonus); }
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .step-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      background: #fcfdff;
+    }
+    .step-card h4 { margin: 0 0 8px; color: var(--accent); font-size: 0.98rem; }
+    .step-card ul { margin: 0; padding-left: 18px; font-size: 0.9rem; }
+    .uml-wrap {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      background: #fff;
+      overflow-x: auto;
+      margin-top: 14px;
+    }
+    @media print {
+      nav, .btn-print { display: none; }
+      body { background: #fff; }
+      section { box-shadow: none; break-inside: avoid; border-color: #cbd5e1; }
+      header { background: #0f172a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <h1>Multi-Carrier Parcel Shipping &amp; Returns Platform</h1>
+      <p class="subtitle">Design Patterns Project 2026 &mdash; Complete Pattern Matrix, UML Architecture, Bonus Justification &amp; Runnable Scenarios</p>
+    </div>
+    <button class="btn-print" onclick="window.print()">Print / Save as PDF</button>
+  </div>
+</header>
+
+<nav>
+  <a href="#overview">1. Overview &amp; Packages</a>
+  <a href="#matrix">2. Pattern Matrix (11 Patterns)</a>
+  <a href="#bonus">3. Bonus Patterns</a>
+  <a href="#uml">4. UML Diagrams</a>
+  <a href="#scenarios">5. Runnable Scenarios</a>
+</nav>
+
+<div class="container">
+
+  <!-- 1. OVERVIEW -->
+  <section id="overview">
+    <h2>1. Project Overview &amp; Pattern-Organized Structure</h2>
+    <p>
+      The codebase is organized directly by <strong>GoF Design Pattern</strong> and clean architectural layers inside <code>src/</code>,
+      with all 6 required functional modules integrated into a 7-tab Java Swing GUI (<code>app.MainApp</code>).
+    </p>
+    <div class="stats">
+      <div class="stat-box"><strong>11 Patterns</strong><span>7 Core + 4 Bonus across all 3 GoF categories</span></div>
+      <div class="stat-box"><strong>101 Files</strong><span>Zero-error compilation under JDK 11+</span></div>
+      <div class="stat-box"><strong>7 GUI Tabs</strong><span>End-to-end interactive workflow</span></div>
+      <div class="stat-box"><strong>12 CLI Tests</strong><span>Automated scenario verification in <code>tests.*</code></span></div>
+    </div>
+    <h3>Package Layout</h3>
+    <pre>src/
+├── app/                   # Entry point (MainApp)
+├── model/                 # Domain entities &amp; enums (Shipment, User, Address, TrackingEvent, CarrierId, Role, ShipmentStatus)
+├── repository/            # Persistence abstraction (IShipmentRepository, InMemoryShipmentRepository)
+├── reports/               # Carrier performance &amp; cost analytics (ReportService)
+├── ui/                    # 7 Swing panels (Accounts, Parcels, Quotes, Dispatch, Tracking, Claims, Reports)
+├── tests/                 # Runnable CLI test &amp; integration scenarios
+│
+├── abstractfactory/       # [Creational] CarrierFactory, SwiftPostFactory, AeroFreightFactory, EcoCourierFactory, LabelFormatter, ServiceRules
+├── builder/               # [Creational] ShipmentBuilder
+├── composite/             # [Structural] ShippableItem, Parcel, ParcelBundle
+├── decorator/             # [Structural] Quote, BaseQuote, QuoteDecorator, Insurance/Signature/Fragile Decorators
+├── proxy/                 # [Structural] IShipmentBookingService, RealShipmentBookingService, PermissionCheckingProxy, IPermissionChecker, AccountContext
+├── adapter/               # [Structural] CarrierTrackingFeed, SwiftPost/AeroFreight/EcoCourier Adapters, CarrierA/B/C Feeds, TrackingFileFeed
+├── strategy/              # [Behavioral] PricingStrategy, WeightDistanceStrategy, VolumetricTierStrategy, EcoFlatZoneStrategy
+├── state/                 # [Behavioral] ShipmentContext, ShipmentState, StateMapper, 8 concrete ShipmentStatus states
+├── observer/              # [Behavioral] TrackingSubject, TrackingObserver, CustomerNotificationObserver, MerchantNotificationObserver
+├── command/               # [Behavioral] DispatchCommand, Schedule/Confirm/Complete/Reschedule/Cancel Cmds, DispatchInvoker, PickupRecord, ValidatedDispatchService
+└── chainofresponsibility/ # [Behavioral] DispatchValidationHandler chain + ClaimHandler validation &amp; settlement chain</pre>
+  </section>
+
+  <!-- 2. PATTERN DOCUMENTATION MATRIX -->
+  <section id="matrix">
+    <h2>2. Pattern Documentation Matrix (All 11 GoF Patterns)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:15%">Pattern</th>
+          <th style="width:21%">Design Problem</th>
+          <th style="width:23%">Participating Classes</th>
+          <th style="width:21%">Usage Scenario</th>
+          <th style="width:20%">Benefit / Trade-off</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Abstract Factory</strong><br><span class="badge b-creational">Creational</span></td>
+          <td>Each carrier (SwiftPost, AeroFreight, EcoCourier) provides its own pricing model, label layout, and weight/tier rules. Hard-coding carrier conditionals across screens couples UI to concrete carriers.</td>
+          <td><code>CarrierFactory</code>, <code>SwiftPostFactory</code>, <code>AeroFreightFactory</code>, <code>EcoCourierFactory</code>, <code>LabelFormatter</code>, <code>ServiceRules</code>, <code>PricingStrategy</code></td>
+          <td>In Tab 3 (<code>QuoteAndBookingPanel</code>), <code>ShipmentBuilder</code>, and <code>ReportService</code>, factories produce consistent rules, pricing, and labels per carrier.</td>
+          <td><strong>Benefit:</strong> Guarantees compatible carrier product families.<br><strong>Trade-off:</strong> Adding a new product method requires updating all factory classes.</td>
+        </tr>
+        <tr>
+          <td><strong>Builder</strong><br><span class="badge b-creational">Creational</span></td>
+          <td>Booking a shipment requires assembling merchant, addresses, items, carrier rules validation, label generation, and an initial <code>RESERVED</code> event safely.</td>
+          <td><code>ShipmentBuilder</code> (Builder), <code>Shipment</code> (Product), <code>RealShipmentBookingService</code> (Caller)</td>
+          <td><code>RealShipmentBookingService.bookShipment()</code> chains fluent setter calls on <code>ShipmentBuilder</code> and invokes <code>buildAndReserve()</code>.</td>
+          <td><strong>Benefit:</strong> Enforces validation invariants before object creation.<br><strong>Trade-off:</strong> Adds an extra builder class for <code>Shipment</code> construction.</td>
+        </tr>
+        <tr>
+          <td><strong>Composite</strong><br><span class="badge b-structural">Structural</span></td>
+          <td>Senders must be able to pack single parcels or nested consolidated bundles while calculating total weight, volume, and contents uniformly.</td>
+          <td><code>ShippableItem</code> (Component), <code>Parcel</code> (Leaf), <code>ParcelBundle</code> (Composite)</td>
+          <td>In Tab 2 (<code>ParcelBuilderPanel</code>), users group multiple <code>Parcel</code>s or bundles into a <code>ParcelBundle</code>, then quote &amp; book it identically to a single parcel.</td>
+          <td><strong>Benefit:</strong> Uniform recursive calculation across trees of items.<br><strong>Trade-off:</strong> Child-management methods live only on <code>ParcelBundle</code> to keep leaves type-safe.</td>
+        </tr>
+        <tr>
+          <td><strong>Decorator</strong><br><span class="badge b-structural">Structural</span></td>
+          <td>Customers can layer optional add-ons (Insurance +$8.00, Signature +$4.50, Fragile +$6.00) on any carrier quote; static subclasses would cause class explosion.</td>
+          <td><code>Quote</code>, <code>BaseQuote</code>, <code>QuoteDecorator</code>, <code>InsuranceDecorator</code>, <code>SignatureDecorator</code>, <code>FragileHandlingDecorator</code></td>
+          <td>In Tab 3, checking optional service checkboxes dynamically wraps <code>BaseQuote</code> in the chosen decorators and updates cost &amp; label text.</td>
+          <td><strong>Benefit:</strong> Composes add-on pricing at runtime with open/closed extensibility.<br><strong>Trade-off:</strong> Deep wrapping chains add small wrapper objects.</td>
+        </tr>
+        <tr>
+          <td><strong>Proxy</strong><br><span class="badge b-structural">Structural</span><span class="badge b-bonus">Bonus #1</span></td>
+          <td>Role-based permissions (<code>MERCHANT</code>, <code>DISPATCH_STAFF</code>, <code>CUSTOMER</code>, <code>ADMIN</code>) must protect booking, parcel creation, addresses, dispatch, and claims without cluttering domain services.</td>
+          <td><code>IShipmentBookingService</code>, <code>RealShipmentBookingService</code>, <code>PermissionCheckingProxy</code>, <code>IPermissionChecker</code>, <code>AccountContext</code></td>
+          <td>Tab 3 books via <code>PermissionCheckingProxy</code>; Tabs 1, 2, 4, and 6 enforce role access via <code>IPermissionChecker.canPerform()</code>.</td>
+          <td><strong>Benefit:</strong> Centralizes access control transparently.<br><strong>Trade-off:</strong> Requires consistent action-name contracts across UI callers.</td>
+        </tr>
+        <tr>
+          <td><strong>Adapter</strong><br><span class="badge b-structural">Structural</span><span class="badge b-bonus">Bonus #2</span></td>
+          <td>Simulated couriers expose incompatible tracking formats (SwiftPost CSV, AeroFreight <code>|</code> key-value, EcoCourier <code>::</code> delimited), while tracking requires one <code>TrackingEvent</code> contract.</td>
+          <td><code>CarrierTrackingFeed</code>, <code>SwiftPostTrackingAdapter</code>, <code>AeroFreightTrackingAdapter</code>, <code>EcoCourierTrackingAdapter</code>, <code>CarrierAFeed</code>, <code>CarrierBFeed</code>, <code>CarrierCFeed</code>, <code>TrackingEventParser</code>, <code>TrackingFileFeed</code></td>
+          <td>In Tab 5 (<code>TrackingPanel</code>), importing Carrier A/B/C updates converts heterogeneous feeds into standard <code>TrackingEvent</code> objects.</td>
+          <td><strong>Benefit:</strong> Isolates carrier format parsing from state/observer logic.<br><strong>Trade-off:</strong> Requires one adapter class per external feed format.</td>
+        </tr>
+        <tr>
+          <td><strong>Strategy</strong><br><span class="badge b-behavioral">Behavioral</span></td>
+          <td>Carriers use different rate formulas (weight + distance, volumetric weight, flat distance zones) that must be interchangeable during comparison.</td>
+          <td><code>PricingStrategy</code>, <code>WeightDistanceStrategy</code>, <code>VolumetricTierStrategy</code>, <code>EcoFlatZoneStrategy</code></td>
+          <td>Clicking <strong>Compare Rates</strong> in Tab 3 evaluates each factory's <code>PricingStrategy.calculateBaseRate()</code> polymorphically.</td>
+          <td><strong>Benefit:</strong> Cleanly separates pricing algorithms for easy extension.<br><strong>Trade-off:</strong> Increases number of small strategy classes.</td>
+        </tr>
+        <tr>
+          <td><strong>State</strong><br><span class="badge b-behavioral">Behavioral</span></td>
+          <td>Shipments follow strict lifecycle transitions across 8 statuses; conditional checks scattered across dispatch, tracking, and returns would be error-prone.</td>
+          <td><code>ShipmentContext</code>, <code>ShipmentState</code>, <code>StateMapper</code>, <code>CreatedState</code>, <code>ReservedState</code>, <code>PickedUpState</code>, <code>InTransitState</code>, <code>OutForDeliveryState</code>, <code>DeliveredState</code>, <code>ExceptionState</code>, <code>ReturnedState</code></td>
+          <td>Triggered in Tab 4 (pickup completion/undo), Tab 5 (tracking updates &amp; delivery), and Tab 6 (return settlement), rejecting illegal jumps.</td>
+          <td><strong>Benefit:</strong> Localizes state transition rules per state class.<br><strong>Trade-off:</strong> Adds 8 concrete state classes to maintain.</td>
+        </tr>
+        <tr>
+          <td><strong>Observer</strong><br><span class="badge b-behavioral">Behavioral</span></td>
+          <td>Customers, merchants, and the GUI log need real-time notifications on valid shipment updates without tight coupling to <code>ShipmentContext</code>.</td>
+          <td><code>TrackingSubject</code>, <code>TrackingObserver</code>, <code>CustomerNotificationObserver</code>, <code>MerchantNotificationObserver</code>, GUI observer in <code>TrackingPanel</code></td>
+          <td><code>TrackingSubject.publishValidatedUpdate()</code> validates state transition first, then notifies all subscribed observers.</td>
+          <td><strong>Benefit:</strong> Supports dynamic multi-channel subscribers.<br><strong>Trade-off:</strong> UI panels must avoid attaching duplicate listeners on refresh.</td>
+        </tr>
+        <tr>
+          <td><strong>Command</strong><br><span class="badge b-behavioral">Behavioral</span><span class="badge b-bonus">Bonus #3</span></td>
+          <td>Pickup dispatch actions (schedule, confirm, complete, reschedule, cancel) require a persistent audit log and full step-by-step undo rollback.</td>
+          <td><code>DispatchCommand</code>, <code>SchedulePickupCmd</code>, <code>ConfirmPickupCmd</code>, <code>CompletePickupCmd</code>, <code>ReschedulePickupCmd</code>, <code>CancelPickupCmd</code>, <code>DispatchInvoker</code>, <code>PickupRecord</code></td>
+          <td>Every button in Tab 4 executes a command via <code>DispatchInvoker</code>; <strong>Undo Last Command</strong> reverses state and logs to the Audit Log.</td>
+          <td><strong>Benefit:</strong> Enables reverse undo &amp; clean audit trails.<br><strong>Trade-off:</strong> Each new action needs a dedicated command class with undo logic.</td>
+        </tr>
+        <tr>
+          <td><strong>Chain of Responsibility</strong><br><span class="badge b-behavioral">Behavioral</span><span class="badge b-bonus">Bonus #4</span></td>
+          <td>Dispatch scheduling (address, capacity &le;100 kg, status) and claims/returns (30-day window, eligibility, &gt;$25 evidence, settlement) need modular fail-fast validation.</td>
+          <td><strong>Dispatch:</strong> <code>DispatchValidationHandler</code>, <code>AddressValidationHandler</code>, <code>CapacityValidationHandler</code>, <code>ShipmentStatusValidationHandler</code><br><strong>Claims:</strong> <code>ClaimHandler</code>, <code>ReturnWindowHandler</code>, <code>EligibilityStateHandler</code>, <code>EvidenceCheckHandler</code>, <code>ClaimSettlementHandler</code>, <code>StateAwareClaimSettlementHandler</code></td>
+          <td>Used in Tab 4 (<code>ValidatedDispatchService</code>) before scheduling and in Tab 6 (<code>ClaimsPanel</code>) before approving/settling claims or returns.</td>
+          <td><strong>Benefit:</strong> Decouples rules into single-responsibility, reorderable steps.<br><strong>Trade-off:</strong> Chain wiring order must be configured carefully.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 3. BONUS PATTERNS -->
+  <section id="bonus">
+    <h2>3. Bonus GoF Patterns Justification (4 Extra Patterns Beyond Required 7)</h2>
+    <p>
+      The course rubric requires at least <strong>7</strong> GoF patterns. We implemented <strong>11 distinct patterns</strong>, where each of the 4 additional patterns solves a core module requirement from the specification:
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>Bonus Pattern</th>
+          <th>Project Specification Requirement Addressed</th>
+          <th>Why It Qualifies (Not Redundant / Not Unused)</th>
+          <th>Runnable Evidence</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1. Proxy</strong><br><span class="badge b-structural">Structural</span></td>
+          <td><em>User Accounts &amp; Address Book:</em> Enforce role-specific shipment permissions across Merchant, Dispatch Staff, Customer, and Admin workflows.</td>
+          <td><code>PermissionCheckingProxy</code> wraps <code>RealShipmentBookingService</code> and acts as <code>IPermissionChecker</code> across Tabs 1, 2, 3, 4, and 6.</td>
+          <td><code>tests.BookingAndQuotingTest</code> &amp; <code>MainApp</code></td>
+        </tr>
+        <tr>
+          <td><strong>2. Adapter</strong><br><span class="badge b-structural">Structural</span></td>
+          <td><em>Tracking &amp; Customer Notifications:</em> Import tracking events from multiple simulated couriers with distinct payload formats.</td>
+          <td>Three dedicated adapters normalize CSV, key-value, and <code>::</code> payloads into <code>TrackingEvent</code> before feeding <code>TrackingSubject</code>.</td>
+          <td><code>tests.AdapterPatternTest</code> &amp; Tab 5</td>
+        </tr>
+        <tr>
+          <td><strong>3. Command</strong><br><span class="badge b-behavioral">Behavioral</span></td>
+          <td><em>Pickup &amp; Dispatch Operations:</em> Confirm, reschedule, complete, or cancel pickups while maintaining a command/audit history and undo.</td>
+          <td>Five concrete commands execute through <code>DispatchInvoker</code> with an undo stack (even reverting <code>PICKED_UP &rarr; RESERVED</code>) and live audit log.</td>
+          <td><code>tests.CommandPatternTest</code>, <code>tests.DispatchLifecycleIntegrationTest</code> &amp; Tab 4</td>
+        </tr>
+        <tr>
+          <td><strong>4. Chain of Responsibility</strong><br><span class="badge b-behavioral">Behavioral</span></td>
+          <td><em>Dispatch Validation &amp; Returns/Claims:</em> Validate address/capacity constraints and verify return/claim eligibility before settlement.</td>
+          <td>Implemented for two independent pipelines (3-stage dispatch validation + 4-stage claims/returns validation &amp; state-aware settlement).</td>
+          <td><code>tests.DispatchValidationTest</code>, <code>tests.ClaimsValidationTest</code> &amp; Tabs 4, 6</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 4. UML CLASS DIAGRAMS -->
+  <section id="uml">
+    <h2>4. UML Class Diagrams (Concrete Pattern Participants)</h2>
+    <p>Split into two high-readability subsystem views covering all 11 implemented GoF patterns, their fields, methods, and relationships.</p>
+
+    <h3>Diagram A &mdash; Accounts (Proxy), Packing (Composite), Quoting (Abstract Factory, Strategy, Decorator) &amp; Booking (Builder)</h3>
+    <div class="uml-wrap">
+      <div class="mermaid">
+classDiagram
+    class IShipmentBookingService {
+        &lt;&lt;interface&gt;&gt;
+        +bookShipment(user, sender, recipient, item, factory, quote) Shipment
+    }
+    class IPermissionChecker {
+        &lt;&lt;interface&gt;&gt;
+        +canPerform(user, action) boolean
+    }
+    class RealShipmentBookingService {
+        -IShipmentRepository repository
+        +bookShipment(user, sender, recipient, item, factory, quote) Shipment
+    }
+    class PermissionCheckingProxy {
+        -IShipmentBookingService realService
+        +canPerform(user, action) boolean
+        +bookShipment(user, sender, recipient, item, factory, quote) Shipment
+    }
+    class AccountContext {
+        -IShipmentRepository repository
+        -PermissionCheckingProxy bookingService
+        -User currentUser
+        +login(user, password) boolean
+        +logout() void
+        +getBookingService() PermissionCheckingProxy
+    }
+    IShipmentBookingService &lt;|.. RealShipmentBookingService
+    IShipmentBookingService &lt;|.. PermissionCheckingProxy
+    IPermissionChecker &lt;|.. PermissionCheckingProxy
+    PermissionCheckingProxy o--&gt; IShipmentBookingService : delegates
+    AccountContext *-- PermissionCheckingProxy
+
+    class ShippableItem {
+        &lt;&lt;interface&gt;&gt;
+        +getName() String
+        +getTotalWeightKg() double
+        +getTotalVolumeCm3() double
+        +getContentsSummary() String
+    }
+    class Parcel {
+        -String name
+        -String contents
+        -double weightKg
+        +getTotalWeightKg() double
+        +getTotalVolumeCm3() double
+        +getContentsSummary() String
+    }
+    class ParcelBundle {
+        -String bundleName
+        -List~ShippableItem~ items
+        +addItem(item) void
+        +removeItem(item) void
+        +getTotalWeightKg() double
+        +getTotalVolumeCm3() double
+    }
+    ShippableItem &lt;|.. Parcel
+    ShippableItem &lt;|.. ParcelBundle
+    ParcelBundle o--&gt; ShippableItem : children
+
+    class CarrierFactory {
+        &lt;&lt;interface&gt;&gt;
+        +getCarrierId() CarrierId
+        +createPricingStrategy() PricingStrategy
+        +createLabelFormatter() LabelFormatter
+        +createServiceRules() ServiceRules
+    }
+    class SwiftPostFactory {
+        +getCarrierId() CarrierId
+        +createPricingStrategy() PricingStrategy
+        +createLabelFormatter() LabelFormatter
+        +createServiceRules() ServiceRules
+    }
+    class AeroFreightFactory {
+        +getCarrierId() CarrierId
+        +createPricingStrategy() PricingStrategy
+        +createLabelFormatter() LabelFormatter
+        +createServiceRules() ServiceRules
+    }
+    class EcoCourierFactory {
+        +getCarrierId() CarrierId
+        +createPricingStrategy() PricingStrategy
+        +createLabelFormatter() LabelFormatter
+        +createServiceRules() ServiceRules
+    }
+    class LabelFormatter {
+        &lt;&lt;interface&gt;&gt;
+        +formatLabel(shipment, item, quote) String
+    }
+    class ServiceRules {
+        &lt;&lt;interface&gt;&gt;
+        +getMaxWeightKg() double
+        +getEstimatedDays(tier) int
+        +supportsTier(tier) boolean
+        +validate(item, sender, recipient, tier) void
+    }
+    CarrierFactory &lt;|.. SwiftPostFactory
+    CarrierFactory &lt;|.. AeroFreightFactory
+    CarrierFactory &lt;|.. EcoCourierFactory
+    CarrierFactory ..&gt; LabelFormatter : creates
+    CarrierFactory ..&gt; ServiceRules : creates
+
+    class PricingStrategy {
+        &lt;&lt;interface&gt;&gt;
+        +calculateBaseRate(item, dist, tier) double
+        +getStrategyName() String
+    }
+    class WeightDistanceStrategy {
+        +calculateBaseRate(item, dist, tier) double
+        +getStrategyName() String
+    }
+    class VolumetricTierStrategy {
+        +calculateBaseRate(item, dist, tier) double
+        +getStrategyName() String
+    }
+    class EcoFlatZoneStrategy {
+        +calculateBaseRate(item, dist, tier) double
+        +getStrategyName() String
+    }
+    PricingStrategy &lt;|.. WeightDistanceStrategy
+    PricingStrategy &lt;|.. VolumetricTierStrategy
+    PricingStrategy &lt;|.. EcoFlatZoneStrategy
+    CarrierFactory ..&gt; PricingStrategy : creates
+
+    class Quote {
+        &lt;&lt;interface&gt;&gt;
+        +getCarrierId() CarrierId
+        +getSpeedTier() String
+        +getCost() double
+        +getDescription() String
+    }
+    class BaseQuote {
+        -CarrierId carrierId
+        -String speedTier
+        -double baseCost
+        +getCost() double
+        +getDescription() String
+    }
+    class QuoteDecorator {
+        &lt;&lt;abstract&gt;&gt;
+        #Quote wrapped
+        +getCarrierId() CarrierId
+        +getSpeedTier() String
+    }
+    class InsuranceDecorator {
+        -double fee
+        +getCost() double
+        +getDescription() String
+    }
+    class SignatureDecorator {
+        +getCost() double
+        +getDescription() String
+    }
+    class FragileHandlingDecorator {
+        +getCost() double
+        +getDescription() String
+    }
+    Quote &lt;|.. BaseQuote
+    Quote &lt;|.. QuoteDecorator
+    QuoteDecorator o--&gt; Quote : wraps
+    QuoteDecorator &lt;|-- InsuranceDecorator
+    QuoteDecorator &lt;|-- SignatureDecorator
+    QuoteDecorator &lt;|-- FragileHandlingDecorator
+
+    class ShipmentBuilder {
+        -User merchant
+        -Address sender
+        -Address recipient
+        -ShippableItem item
+        +withMerchant(user) ShipmentBuilder
+        +fromSender(addr) ShipmentBuilder
+        +toRecipient(addr) ShipmentBuilder
+        +withItems(item) ShipmentBuilder
+        +usingCarrier(factory, quote) ShipmentBuilder
+        +buildAndReserve() Shipment
+    }
+    class Shipment {
+        -String id
+        -String merchantId
+        -ShipmentStatus status
+        -double totalWeightKg
+        -double totalCost
+        +getStatus() ShipmentStatus
+        +addTrackingEvent(event) void
+    }
+    class IShipmentRepository {
+        &lt;&lt;interface&gt;&gt;
+        +save(shipment) void
+        +findById(id) Optional~Shipment~
+        +findAll() List~Shipment~
+    }
+    class InMemoryShipmentRepository {
+        -Map~String, Shipment~ store
+        +save(shipment) void
+        +findById(id) Optional~Shipment~
+        +findAll() List~Shipment~
+    }
+    IShipmentRepository &lt;|.. InMemoryShipmentRepository
+    RealShipmentBookingService ..&gt; ShipmentBuilder : uses
+    RealShipmentBookingService --&gt; IShipmentRepository
+    ShipmentBuilder ..&gt; Shipment : builds
+    ShipmentBuilder --&gt; CarrierFactory
+    ShipmentBuilder --&gt; Quote
+    ShipmentBuilder --&gt; ShippableItem
+      </div>
+    </div>
+
+    <h3>Diagram B &mdash; Lifecycle (State), Tracking (Adapter), Notifications (Observer), Dispatch (Command) &amp; Validation/Claims (Chain of Responsibility)</h3>
+    <div class="uml-wrap">
+      <div class="mermaid">
+classDiagram
+    class ShipmentContext {
+        -Shipment shipment
+        -ShipmentState currentState
+        +reserve() void
+        +pickUp() void
+        +undoPickUp() void
+        +applyTrackingEvent(event) void
+    }
+    class ShipmentState {
+        &lt;&lt;interface&gt;&gt;
+        +reserve(ctx) void
+        +pickUp(ctx) void
+        +startTransit(ctx) void
+        +outForDelivery(ctx) void
+        +deliver(ctx) void
+        +reportException(ctx) void
+        +returnShipment(ctx) void
+        +getStateName() String
+    }
+    class StateMapper {
+        +fromStatus(status, ctx) ShipmentState
+    }
+    class CreatedState {
+        +reserve(ctx) void
+        +reportException(ctx) void
+        +getStateName() String
+    }
+    class ReservedState {
+        +pickUp(ctx) void
+        +reportException(ctx) void
+        +getStateName() String
+    }
+    class PickedUpState {
+        +startTransit(ctx) void
+        +undoPickUp(ctx) void
+        +reportException(ctx) void
+        +getStateName() String
+    }
+    class InTransitState {
+        +outForDelivery(ctx) void
+        +reportException(ctx) void
+        +getStateName() String
+    }
+    class OutForDeliveryState {
+        +deliver(ctx) void
+        +reportException(ctx) void
+        +getStateName() String
+    }
+    class DeliveredState {
+        +returnShipment(ctx) void
+        +getStateName() String
+    }
+    class ExceptionState {
+        +startTransit(ctx) void
+        +returnShipment(ctx) void
+        +getStateName() String
+    }
+    class ReturnedState {
+        +getStateName() String
+    }
+    ShipmentContext o--&gt; ShipmentState
+    ShipmentContext ..&gt; StateMapper
+    ShipmentState &lt;|.. CreatedState
+    ShipmentState &lt;|.. ReservedState
+    ShipmentState &lt;|.. PickedUpState
+    ShipmentState &lt;|.. InTransitState
+    ShipmentState &lt;|.. OutForDeliveryState
+    ShipmentState &lt;|.. DeliveredState
+    ShipmentState &lt;|.. ExceptionState
+    ShipmentState &lt;|.. ReturnedState
+
+    class TrackingSubject {
+        -Shipment shipment
+        -List~TrackingObserver~ observers
+        +attach(obs) void
+        +detach(obs) void
+        +publishValidatedUpdate(event, ctx) void
+    }
+    class TrackingObserver {
+        &lt;&lt;interface&gt;&gt;
+        +update(event) void
+    }
+    class CustomerNotificationObserver {
+        -String customerName
+        +update(event) void
+    }
+    class MerchantNotificationObserver {
+        -String merchantName
+        +update(event) void
+    }
+    TrackingSubject o--&gt; TrackingObserver
+    TrackingSubject ..&gt; ShipmentContext : validates via
+    TrackingObserver &lt;|.. CustomerNotificationObserver
+    TrackingObserver &lt;|.. MerchantNotificationObserver
+
+    class CarrierTrackingFeed {
+        &lt;&lt;interface&gt;&gt;
+        +getTrackingEvent() TrackingEvent
+    }
+    class SwiftPostTrackingAdapter {
+        -CarrierAFeed feed
+        +getTrackingEvent() TrackingEvent
+    }
+    class AeroFreightTrackingAdapter {
+        -CarrierBFeed feed
+        +getTrackingEvent() TrackingEvent
+    }
+    class EcoCourierTrackingAdapter {
+        -CarrierCFeed feed
+        +getTrackingEvent() TrackingEvent
+    }
+    class TrackingFileFeed {
+        -Path filePath
+        +getTrackingEvent() TrackingEvent
+    }
+    class CarrierAFeed {
+        +fetchTrackingData() String
+    }
+    class CarrierBFeed {
+        +retrieveParcelInfo() String
+    }
+    class CarrierCFeed {
+        +retrieveTrackingInfo() String
+    }
+    CarrierTrackingFeed &lt;|.. SwiftPostTrackingAdapter
+    CarrierTrackingFeed &lt;|.. AeroFreightTrackingAdapter
+    CarrierTrackingFeed &lt;|.. EcoCourierTrackingAdapter
+    CarrierTrackingFeed &lt;|.. TrackingFileFeed
+    SwiftPostTrackingAdapter --&gt; CarrierAFeed
+    AeroFreightTrackingAdapter --&gt; CarrierBFeed
+    EcoCourierTrackingAdapter --&gt; CarrierCFeed
+
+    class DispatchCommand {
+        &lt;&lt;interface&gt;&gt;
+        +execute() void
+        +undo() void
+        +getDescription() String
+    }
+    class PickupRecord {
+        -Shipment shipment
+        -LocalDateTime scheduledTime
+        -PickupStatus status
+        +getShipment() Shipment
+        +getStatus() PickupStatus
+    }
+    class DispatchInvoker {
+        -Deque~DispatchCommand~ undoStack
+        -List~String~ auditLog
+        +executeCommand(cmd) void
+        +undoLastCommand() void
+        +getAuditLog() List~String~
+    }
+    class SchedulePickupCmd {
+        -PickupRecord pickup
+        -LocalDateTime newTime
+        +execute() void
+        +undo() void
+    }
+    class ConfirmPickupCmd {
+        -PickupRecord pickup
+        +execute() void
+        +undo() void
+    }
+    class CompletePickupCmd {
+        -PickupRecord pickup
+        -ShipmentContext context
+        -TrackingSubject subject
+        +execute() void
+        +undo() void
+    }
+    class ReschedulePickupCmd {
+        -PickupRecord pickup
+        -LocalDateTime newTime
+        +execute() void
+        +undo() void
+    }
+    class CancelPickupCmd {
+        -PickupRecord pickup
+        +execute() void
+        +undo() void
+    }
+    class ValidatedDispatchService {
+        -DispatchInvoker invoker
+        -DispatchValidationHandler validationChain
+        +schedulePickup(pickup, time) boolean
+        +getLastFailureReason() String
+    }
+    DispatchInvoker o--&gt; DispatchCommand
+    DispatchCommand &lt;|.. SchedulePickupCmd
+    DispatchCommand &lt;|.. ConfirmPickupCmd
+    DispatchCommand &lt;|.. CompletePickupCmd
+    DispatchCommand &lt;|.. ReschedulePickupCmd
+    DispatchCommand &lt;|.. CancelPickupCmd
+    SchedulePickupCmd --&gt; PickupRecord
+    ConfirmPickupCmd --&gt; PickupRecord
+    CompletePickupCmd --&gt; PickupRecord
+    CompletePickupCmd --&gt; ShipmentContext
+    CompletePickupCmd --&gt; TrackingSubject
+
+    class DispatchValidationHandler {
+        &lt;&lt;abstract&gt;&gt;
+        -DispatchValidationHandler successor
+        +setNext(next) DispatchValidationHandler
+        +handle(pickup) boolean
+        #canHandle(pickup) boolean
+    }
+    class AddressValidationHandler {
+        #canHandle(pickup) boolean
+    }
+    class CapacityValidationHandler {
+        -double vanCapacityKg
+        #canHandle(pickup) boolean
+    }
+    class ShipmentStatusValidationHandler {
+        #canHandle(pickup) boolean
+    }
+    DispatchValidationHandler o--&gt; DispatchValidationHandler : next
+    DispatchValidationHandler &lt;|-- AddressValidationHandler
+    DispatchValidationHandler &lt;|-- CapacityValidationHandler
+    DispatchValidationHandler &lt;|-- ShipmentStatusValidationHandler
+    ValidatedDispatchService --&gt; DispatchInvoker
+    ValidatedDispatchService --&gt; DispatchValidationHandler
+
+    class ClaimHandler {
+        &lt;&lt;abstract&gt;&gt;
+        -ClaimHandler successor
+        +setNext(next) ClaimHandler
+        +handle(request) boolean
+        #canHandle(request) boolean
+    }
+    class ReturnWindowHandler {
+        #canHandle(request) boolean
+    }
+    class EligibilityStateHandler {
+        #canHandle(request) boolean
+    }
+    class EvidenceCheckHandler {
+        #canHandle(request) boolean
+    }
+    class ClaimSettlementHandler {
+        #canHandle(request) boolean
+    }
+    class StateAwareClaimSettlementHandler {
+        -ShipmentContext context
+        #canHandle(request) boolean
+    }
+    ClaimHandler o--&gt; ClaimHandler : next
+    ClaimHandler &lt;|-- ReturnWindowHandler
+    ClaimHandler &lt;|-- EligibilityStateHandler
+    ClaimHandler &lt;|-- EvidenceCheckHandler
+    ClaimHandler &lt;|-- ClaimSettlementHandler
+    ClaimSettlementHandler &lt;|-- StateAwareClaimSettlementHandler
+    StateAwareClaimSettlementHandler --&gt; ShipmentContext
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. RUNNABLE SCENARIOS -->
+  <section id="scenarios">
+    <h2>5. Runnable Scenarios &amp; Demo Walkthrough</h2>
+
+    <h3>A. Compile &amp; Launch Commands (from <code>Software-DP 2/</code>)</h3>
+    <pre># Compile all sources
+New-Item -ItemType Directory -Force -Path "out" | Out-Null
+$javaFiles = Get-ChildItem -Recurse -Path "src" -Filter "*.java" | ForEach-Object { $_.FullName }
+javac -d out $javaFiles
+
+# Launch full Swing GUI
+java -cp out app.MainApp</pre>
+
+    <h3>B. Seeded Demo Accounts (Password for all: <code>1234</code>)</h3>
+    <table>
+      <thead><tr><th>User ID</th><th>Name</th><th>Role</th><th>Allowed Actions</th></tr></thead>
+      <tbody>
+        <tr><td><code>U1</code></td><td>Acme Store</td><td><code>MERCHANT</code></td><td>Addresses, Create Parcels/Bundles, Book Shipments, Claims/Returns</td></tr>
+        <tr><td><code>U2</code></td><td>Sam Dispatcher</td><td><code>DISPATCH_STAFF</code></td><td>Schedule, Confirm, Complete, Reschedule, Cancel &amp; Undo Pickups</td></tr>
+        <tr><td><code>U3</code></td><td>Lina Customer</td><td><code>CUSTOMER</code></td><td>Manage Addresses, File Returns &amp; Claims</td></tr>
+        <tr><td><code>U4</code></td><td>System Admin</td><td><code>ADMIN</code></td><td>All actions + creating <code>ADMIN</code> / <code>DISPATCH_STAFF</code> accounts</td></tr>
+      </tbody>
+    </table>
+
+    <h3>C. Automated CLI Test Scenarios (<code>tests.*</code>)</h3>
+    <table>
+      <thead>
+        <tr><th>Command</th><th>Patterns Covered</th><th>Verified Behavior</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>java -cp out tests.BookingAndQuotingTest</code></td><td>Composite, Abstract Factory, Strategy, Decorator, Proxy, Builder</td><td>Bundle weight/volume sum, distinct carrier rates, add-on fees (+$18.50), customer booking block, valid reservation &amp; label generation.</td></tr>
+        <tr><td><code>java -cp out tests.StatePatternTest</code></td><td>State</td><td>Walks full delivery lifecycle and rejects invalid transition (<code>DELIVERED &rarr; pickUp</code>).</td></tr>
+        <tr><td><code>java -cp out tests.ObserverPatternTest</code></td><td>Observer + State</td><td>Confirms observers receive notifications on valid transitions only and stay unchanged on rejected transitions.</td></tr>
+        <tr><td><code>java -cp out tests.AdapterPatternTest</code></td><td>Adapter + State + Observer</td><td>Parses SwiftPost CSV, AeroFreight <code>|</code>, and EcoCourier <code>::</code> payloads into <code>TrackingEvent</code> and notifies observers.</td></tr>
+        <tr><td><code>java -cp out tests.CommandPatternTest</code></td><td>Command</td><td>Executes Schedule, Confirm, Reschedule, Cancel, performs reverse Undo, and prints Audit Log.</td></tr>
+        <tr><td><code>java -cp out tests.DispatchValidationTest</code></td><td>Chain of Responsibility + Command</td><td>Rejects overweight (&gt;100 kg), incomplete address, and delivered shipments; executes valid command only when chain passes.</td></tr>
+        <tr><td><code>java -cp out tests.ClaimsValidationTest</code></td><td>Chain of Responsibility + State</td><td>Validates 30-day window, state eligibility, &gt;$25 evidence requirement, and transitions returned shipments to <code>RETURNED</code>.</td></tr>
+        <tr><td><code>java -cp out tests.DispatchLifecycleIntegrationTest</code><br><code>java -cp out tests.DispatchRescheduleCancelIntegrationTest</code><br><code>java -cp out tests.CompletePickupEdgeCasesTest</code></td><td>Command + State + Observer Integration</td><td>Full pickup lifecycle, rollback on undo (<code>PICKED_UP &rarr; RESERVED</code>), reschedule/cancel rollback, and edge cases.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>D. End-to-End GUI Scenario Steps (<code>app.MainApp</code>)</h3>
+    <div class="steps">
+      <div class="step-card">
+        <h4>Tab 1 &amp; 2: Accounts &amp; Consolidation</h4>
+        <ul>
+          <li>App starts <strong>Not logged in</strong> (Tabs 2&ndash;7 locked &amp; unauthenticated actions blocked by Proxy). Select <code>Acme Store (MERCHANT)</code>, enter <code>1234</code>, click <strong>Login</strong> (test <strong>Logout</strong> anytime), then add/edit an address.</li>
+          <li>In Tab 2, create a parcel, Ctrl-select 2+ items, and click <strong>Bundle Selected Items (Composite)</strong>.</li>
+        </ul>
+      </div>
+      <div class="step-card">
+        <h4>Tab 3: Rate Comparison &amp; Booking</h4>
+        <ul>
+          <li>Choose sender/recipient, parcel/bundle, <code>Express</code>, distance <code>250</code>, and check add-ons.</li>
+          <li>Click <strong>Compare Rates</strong>, pick a carrier row, and click <strong>Reserve Selected Carrier &amp; Generate Label</strong>.</li>
+        </ul>
+      </div>
+      <div class="step-card">
+        <h4>Tab 4: Pickup &amp; Dispatch</h4>
+        <ul>
+          <li>Switch to <code>Sam Dispatcher (DISPATCH_STAFF)</code> (<code>1234</code>) in Tab 1.</li>
+          <li>Select the <code>RESERVED</code> shipment and click <strong>Schedule &rarr; Confirm &rarr; Complete Pickup</strong>. Test <strong>Undo Last Command</strong> and watch the Audit Log.</li>
+        </ul>
+      </div>
+      <div class="step-card">
+        <h4>Tab 5: Tracking &amp; Notifications</h4>
+        <ul>
+          <li>Select the <code>PICKED_UP</code> shipment and click <strong>Import Carrier A Update</strong> &rarr; <strong>Carrier B Update</strong> &rarr; <strong>Mark as Delivered</strong> (or use <strong>Import Tracking File</strong> with <code>sample-feeds/</code>).</li>
+          <li>Observe live Customer &amp; Merchant notifications and Tracking History.</li>
+        </ul>
+      </div>
+      <div class="step-card">
+        <h4>Tab 6 &amp; 7: Claims, Returns &amp; Reports</h4>
+        <ul>
+          <li>Switch to <code>Lina Customer</code> (<code>1234</code>), test a <code>$50</code> <code>DAMAGED</code> claim without evidence (rejected) and with evidence (approved).</li>
+          <li>Submit a <code>RETURN</code> claim &rarr; status becomes <code>RETURNED</code> with a simulated return label. Refresh Tab 7 to inspect carrier metrics.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  mermaid.initialize({ startOnLoad: true, theme: 'default', securityLevel: 'loose' });
+</script>
+</body>
+</html>
